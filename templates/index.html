@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YT Classic Downloader | Gilbert Gervas</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root { color-scheme: dark; }
+    body { font-family: 'Inter', sans-serif; }
+    .glass {
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .ring-soft { box-shadow: 0 0 0 1px rgba(255,255,255,.10) inset; }
+    .btn-gradient {
+      background: linear-gradient(135deg, #ef4444 0%, #f97316 55%, #f59e0b 100%);
+    }
+    .btn-gradient:hover { filter: brightness(1.05); }
+    .glow {
+      box-shadow: 0 18px 50px rgba(239,68,68,.20), 0 10px 30px rgba(249,115,22,.12);
+    }
+    .animate-pop { animation: pop .28s cubic-bezier(.26,.53,.74,1.38); }
+    @keyframes pop { from { transform: translateY(10px) scale(.98); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-pop { animation: none; }
+      * { scroll-behavior: auto !important; transition: none !important; }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen text-white bg-[#070A12]">
+  <!-- Background -->
+  <div class="fixed inset-0 -z-10">
+    <div class="absolute -top-20 -left-20 h-[420px] w-[420px] rounded-full bg-red-600/20 blur-[90px]"></div>
+    <div class="absolute top-40 -right-28 h-[520px] w-[520px] rounded-full bg-orange-500/15 blur-[110px]"></div>
+    <div class="absolute bottom-0 left-1/3 h-[520px] w-[520px] rounded-full bg-yellow-500/10 blur-[120px]"></div>
+    <div class="absolute inset-0 bg-[radial-gradient(900px_450px_at_20%_10%,rgba(255,255,255,.06),transparent_55%)]"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"
+       class="pointer-events-none fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="glass ring-soft rounded-2xl px-4 py-3 flex items-center gap-3">
+      <div id="toastDot" class="h-2.5 w-2.5 rounded-full bg-red-500"></div>
+      <div id="toastMsg" class="text-sm text-white/90"></div>
+    </div>
+  </div>
+
+  <main class="px-4 py-10 md:py-14">
+    <div class="max-w-4xl mx-auto">
+      <!-- Header -->
+      <header class="text-center mb-10 md:mb-12">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass ring-soft mb-5">
+          <span class="h-2 w-2 rounded-full bg-red-500"></span>
+          <span class="text-xs font-semibold tracking-widest text-white/70 uppercase">Fast • Clean • HD</span>
+        </div>
+
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-black tracking-tight italic leading-[0.95]">
+          YT<span class="text-red-500">.</span><span class="bg-clip-text text-transparent bg-gradient-to-r from-white to-white/70">DOWNLOADER</span>
+        </h1>
+        <p class="mt-4 text-white/60 font-medium">
+          Pakua video (MP4) au sauti (MP3) kwa haraka na ubora mzuri.
+        </p>
+      </header>
+
+      <!-- Input -->
+      <section class="glass ring-soft rounded-[1.75rem] p-3 md:p-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-stretch">
+          <div class="flex-1 flex items-center gap-2 rounded-2xl bg-white/5 border border-white/10 px-4">
+            <svg class="w-5 h-5 text-white/40" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M10 14a5 5 0 0 1 0-7l1-1a5 5 0 0 1 7 7l-1 1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M14 10a5 5 0 0 1 0 7l-1 1a5 5 0 0 1-7-7l1-1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input
+              type="text"
+              id="videoUrl"
+              placeholder="Bandika link ya YouTube hapa…"
+              class="w-full bg-transparent outline-none border-none py-4 text-[15px] sm:text-base placeholder:text-white/30"
+              autocomplete="off"
+              inputmode="url"
+            />
+            <button id="pasteBtn"
+              class="hidden sm:inline-flex items-center justify-center px-3 py-2 rounded-xl text-xs font-bold tracking-wide uppercase bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">
+              Paste
+            </button>
+          </div>
+
+          <button
+            onclick="fetchVideo()"
+            id="fetchBtn"
+            class="btn-gradient glow px-8 py-4 rounded-2xl font-black uppercase tracking-widest active:scale-[.98] transition disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-3"
+          >
+            <span id="fetchText">Fetch Video</span>
+            <span id="fetchSpin" class="hidden w-5 h-5 border-[3px] border-white/70 border-t-transparent rounded-full animate-spin" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="mt-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 px-1">
+          <p class="text-xs text-white/50">
+            Tip: Kwa MP3 hakikisha una <span class="font-semibold text-white/70">ffmpeg</span> + <span class="font-semibold text-white/70">ffprobe</span>.
+          </p>
+          <p class="text-xs text-white/40">
+            Link yako haijatumwa popote—server yako tu.
+          </p>
+        </div>
+      </section>
+
+      <!-- Loader -->
+      <section id="loader" class="hidden mt-8">
+        <div class="glass ring-soft rounded-[1.75rem] p-6 md:p-7">
+          <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-2xl bg-red-500/20 flex items-center justify-center">
+              <div class="w-4 h-4 border-[3px] border-red-400 border-t-transparent rounded-full animate-spin"></div>
+            </div>
+            <div>
+              <p class="text-sm font-extrabold tracking-widest uppercase text-white/70">Analyzing Link…</p>
+              <p class="text-xs text-white/45 mt-1">Tunasoma taarifa za video na formats.</p>
+            </div>
+          </div>
+
+          <div class="mt-6 grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="h-24 rounded-2xl bg-white/5 border border-white/10 animate-pulse"></div>
+            <div class="h-24 rounded-2xl bg-white/5 border border-white/10 animate-pulse"></div>
+            <div class="h-24 rounded-2xl bg-white/5 border border-white/10 animate-pulse"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Result -->
+      <section id="resultArea" class="hidden mt-8 animate-pop">
+        <div class="glass ring-soft rounded-[2rem] p-6 md:p-8">
+          <div class="flex flex-col lg:flex-row gap-7 lg:gap-10">
+            <!-- Thumbnail -->
+            <div class="relative lg:w-[320px]">
+              <div class="rounded-[1.75rem] overflow-hidden border border-white/10 bg-white/5">
+                <img id="thumb" src="" alt="Video thumbnail" class="w-full aspect-video lg:aspect-[4/5] object-cover" />
+              </div>
+              <div id="duration"
+                   class="absolute bottom-4 right-4 bg-black/70 border border-white/10 px-3 py-1 rounded-xl text-xs font-extrabold tracking-wider"></div>
+            </div>
+
+            <!-- Content -->
+            <div class="flex-1">
+              <h2 id="title" class="text-xl sm:text-2xl md:text-3xl font-black leading-tight"></h2>
+              <p id="author" class="mt-2 text-red-400 font-extrabold text-xs sm:text-sm uppercase tracking-[0.22em]"></p>
+
+              <div class="mt-6 grid gap-6">
+                <div>
+                  <div class="flex items-center justify-between gap-3">
+                    <p class="text-[10px] font-black text-white/45 uppercase tracking-[0.28em]">Choose Quality (MP4)</p>
+                    <button id="copyBtn"
+                      class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-white/5 hover:bg-white/10 border border-white/10 text-white/70">
+                      <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M16 1H4a2 2 0 0 0-2 2v12h2V3h12V1zm4 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h12v14z"/>
+                      </svg>
+                      Copy Link
+                    </button>
+                  </div>
+
+                  <div id="formatsList" class="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <!-- Filled by JS -->
+                  </div>
+
+                  <p id="formatsNote" class="mt-3 text-xs text-white/45 hidden">
+                    Hakuna MP4 (H.264) formats zimepatikana kwa video hii.
+                  </p>
+                </div>
+
+                <div class="pt-5 border-t border-white/10">
+                  <button id="mp3Btn"
+                    class="w-full py-4 rounded-2xl bg-white/5 hover:bg-white/10 text-white font-extrabold transition flex items-center justify-center gap-3 border border-white/10 active:scale-[.99]">
+                    <svg class="w-5 h-5 text-red-400" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/>
+                    </svg>
+                    Download MP3 Audio
+                  </button>
+                  <p class="mt-3 text-xs text-white/45">
+                    MP3 inahitaji ffmpeg/ffprobe kwenye server/PC yako.
+                  </p>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="mt-12 text-center text-white/35 text-xs font-semibold uppercase tracking-widest">
+        Developed with Python & Pythonic Impact by Gilbert Gervas
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    const videoUrlEl = document.getElementById('videoUrl');
+    const fetchBtn = document.getElementById('fetchBtn');
+    const fetchSpin = document.getElementById('fetchSpin');
+    const fetchText = document.getElementById('fetchText');
+    const loader = document.getElementById('loader');
+    const resultArea = document.getElementById('resultArea');
+
+    const thumbEl = document.getElementById('thumb');
+    const titleEl = document.getElementById('title');
+    const authorEl = document.getElementById('author');
+    const durationEl = document.getElementById('duration');
+    const formatsDiv = document.getElementById('formatsList');
+    const formatsNote = document.getElementById('formatsNote');
+
+    const mp3Btn = document.getElementById('mp3Btn');
+    const copyBtn = document.getElementById('copyBtn');
+    const pasteBtn = document.getElementById('pasteBtn');
+
+    const toast = document.getElementById('toast');
+    const toastMsg = document.getElementById('toastMsg');
+    const toastDot = document.getElementById('toastDot');
+
+    let lastUrl = "";
+
+    function showToast(message, type = "error") {
+      toastMsg.textContent = message;
+      toastDot.className = "h-2.5 w-2.5 rounded-full " + (type === "ok" ? "bg-emerald-400" : "bg-red-500");
+      toast.classList.remove("hidden");
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 2800);
+    }
+
+    function setLoading(isLoading) {
+      fetchBtn.disabled = isLoading;
+      loader.classList.toggle('hidden', !isLoading);
+      fetchSpin.classList.toggle('hidden', !isLoading);
+      fetchText.textContent = isLoading ? "Fetching..." : "Fetch Video";
+    }
+
+    function buildDownloadUrl(url, type, formatId) {
+      const u = new URL('/download', window.location.origin);
+      u.searchParams.set('url', url);
+      u.searchParams.set('type', type);            // muhimu kwa Flask yako
+      if (formatId) u.searchParams.set('format_id', formatId);
+      return u.toString();
+    }
+
+    function startDownload(url, kind, formatId) {
+      const downloadUrl = buildDownloadUrl(url, kind, formatId);
+      // new tab ili page ibaki
+      window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+      showToast("Download imeanza. Subiri kidogo i-process.", "ok");
+    }
+
+    function renderFormats(url, formats) {
+      formatsDiv.innerHTML = "";
+      formatsNote.classList.add("hidden");
+
+      if (!formats || formats.length === 0) {
+        formatsNote.classList.remove("hidden");
+        return;
+      }
+
+      for (const f of formats) {
+        const btn = document.createElement('button');
+        btn.type = "button";
+        btn.className =
+          "group relative overflow-hidden rounded-[1.4rem] border border-white/10 bg-white/5 hover:bg-white/10 " +
+          "px-4 py-4 text-left transition active:scale-[.99]";
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <div class="text-lg font-black tracking-tight">${f.resolution || "MP4"}</div>
+              <div class="text-[10px] font-extrabold uppercase tracking-[0.22em] text-white/45 mt-1">
+                MP4 • High Quality
+              </div>
+            </div>
+            <div class="w-9 h-9 rounded-2xl bg-red-500/15 border border-red-500/20 flex items-center justify-center">
+              <svg class="w-4 h-4 text-red-300" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 3v10.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V3h1zm-7 16h14v2H5v-2z"/>
+              </svg>
+            </div>
+          </div>
+        `;
+
+        btn.onclick = () => startDownload(url, 'video', f.format_id);
+        formatsDiv.appendChild(btn);
+      }
+    }
+
+    async function fetchVideo() {
+      const url = (videoUrlEl.value || "").trim();
+      if (!url) {
+        showToast("Bandika link ya YouTube kwanza.", "error");
+        return;
+      }
+
+      setLoading(true);
+      resultArea.classList.add('hidden');
+
+      try {
+        const response = await fetch('/fetch-info', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok || data.error) {
+          showToast(data.error || "Imeshindikana kupata taarifa za video.", "error");
+          return;
+        }
+
+        lastUrl = data.url || url;
+
+        thumbEl.src = data.thumbnail || "";
+        titleEl.textContent = data.title || "Video";
+        authorEl.textContent = data.author || "";
+        durationEl.textContent = data.duration || "";
+
+        renderFormats(lastUrl, data.formats);
+
+        mp3Btn.onclick = () => startDownload(lastUrl, 'audio', null);
+
+        copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(lastUrl);
+            showToast("Link imekopiwa.", "ok");
+          } catch {
+            showToast("Imeshindikana ku-copy. Copy manually.", "error");
+          }
+        };
+
+        resultArea.classList.remove('hidden');
+      } catch (e) {
+        showToast("Connection error. Hakikisha Flask server inarun.", "error");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    videoUrlEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') fetchVideo();
+    });
+
+    // Paste button (browser permissions)
+    if (pasteBtn) {
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          const text = await navigator.clipboard.readText();
+          if (text) videoUrlEl.value = text.trim();
+          showToast("Ime-paste kutoka clipboard.", "ok");
+        } catch {
+          showToast("Clipboard permission imekataa.", "error");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
